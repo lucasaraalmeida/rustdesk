@@ -135,6 +135,13 @@ jobs:
 
       - name: Install vcpkg dependencies
         run: |
+          if [ -n "$MAC_CROSS_TARGET" ]; then
+            # o vcpkg.json instala o ffmpeg do Mac só para a máquina (host = Intel);
+            # no cross-compile ele precisa sair para Apple Silicon (target).
+            jq '(.dependencies[] | select(.name == "ffmpeg" and .host == true)).host = false' vcpkg.json > vcpkg.json.tmp
+            mv vcpkg.json.tmp vcpkg.json
+            jq -c '.dependencies[] | select(.name == "ffmpeg") | {host, platform}' vcpkg.json
+          fi
           if ! $VCPKG_ROOT/vcpkg install --triplet "$VCPKG_DEFAULT_TRIPLET" --x-install-root="$VCPKG_ROOT/installed"; then
             find "${VCPKG_ROOT}/" -name "*.log" | while read -r f; do echo "$f:"; cat "$f"; done
             exit 1
