@@ -152,6 +152,6 @@ jobs:
         with:
           tag_name: suporte
           name: Hardsoft Suporte
-          body: "Baixe o HardsoftSuporte.exe abaixo, abra e informe o ID e a senha para o técnico da Hardsoft."
+          body: "Windows: baixe o HardsoftSuporte.exe. Mac: baixe o HardsoftSuporte-macOS-AppleSilicon.dmg (M1/M2/M3/M4) ou HardsoftSuporte-macOS-Intel.dmg. Abra e informe o ID e a senha para o técnico da Hardsoft."
           make_latest: true
           files: ./output/HardsoftSuporte.exe
