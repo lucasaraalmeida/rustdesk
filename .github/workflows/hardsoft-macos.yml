@@ -31,12 +31,16 @@ jobs:
       fail-fast: false
       matrix:
         job:
+          # Apple Silicon é compilado numa máquina Intel (cross-compile): as máquinas
+          # Apple Silicon do GitHub ficaram sem capacidade e cancelavam o job.
           - {
               target: aarch64-apple-darwin,
-              os: macos-15,
+              os: macos-26-intel,
               arch: aarch64,
               label: AppleSilicon,
               extra-build-args: "--screencapturekit",
+              cross-target: aarch64-apple-darwin,
+              vcpkg-triplet: arm64-osx,
             }
           - {
               target: x86_64-apple-darwin,
@@ -44,7 +48,12 @@ jobs:
               arch: x86_64,
               label: Intel,
               extra-build-args: "",
+              cross-target: "",
+              vcpkg-triplet: x64-osx,
             }
+    env:
+      MAC_CROSS_TARGET: ${{ matrix.job.cross-target }}
+      VCPKG_DEFAULT_TRIPLET: ${{ matrix.job.vcpkg-triplet }}
     steps:
       - name: Export GitHub Actions cache environment variables
         uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410 # v6
@@ -110,7 +119,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
         with:
-          prefix-key: ${{ matrix.job.os }}
+          prefix-key: ${{ matrix.job.os }}-${{ matrix.job.arch }}
 
       - name: Restore bridge files
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
@@ -126,7 +135,7 @@ jobs:
 
       - name: Install vcpkg dependencies
         run: |
-          if ! $VCPKG_ROOT/vcpkg install --x-install-root="$VCPKG_ROOT/installed"; then
+          if ! $VCPKG_ROOT/vcpkg install --triplet "$VCPKG_DEFAULT_TRIPLET" --x-install-root="$VCPKG_ROOT/installed"; then
             find "${VCPKG_ROOT}/" -name "*.log" | while read -r f; do echo "$f:"; cat "$f"; done
             exit 1
           fi
@@ -156,6 +165,9 @@ jobs:
           # Info.plist mudou: refaz a assinatura local (sem conta Apple), obrigatória no Apple Silicon.
           codesign --force --deep --sign - "$APP"
           codesign --verify --deep --strict --verbose=2 "$APP"
+          # confere se o executável e a biblioteca saíram na arquitetura certa
+          lipo -archs "$APP/Contents/MacOS/RustDesk" "$APP/Contents/Frameworks/liblibrustdesk.dylib" || true
+          file "$APP/Contents/MacOS/RustDesk" | grep -q "${{ matrix.job.arch == 'aarch64' && 'arm64' || 'x86_64' }}"
 
       - name: Create dmg
         run: |
