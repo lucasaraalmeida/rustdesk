@@ -2517,6 +2517,17 @@ pub fn load_custom_client() {
         .write()
         .unwrap()
         .insert("disable-installation".to_owned(), "Y".to_owned());
+    // Hardsoft: servidor RustDesk próprio (VPS Coolify). Se o servidor for recriado,
+    // a chave muda e precisa ser atualizada aqui (está nos logs do hbbs: "Key: ...").
+    {
+        let mut s = config::OVERWRITE_SETTINGS.write().unwrap();
+        s.insert("custom-rendezvous-server".to_owned(), "rustdesk.hardsoftinformatica.com".to_owned());
+        s.insert("relay-server".to_owned(), "rustdesk.hardsoftinformatica.com".to_owned());
+        s.insert(
+            "key".to_owned(),
+            "+TPkuqnxxok8zLvXBay0WiHk+czpp9BN4chriZ4XPEs=".to_owned(),
+        );
+    }
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
